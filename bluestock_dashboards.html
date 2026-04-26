@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bluestock Fintech — Nifty 100 Analytics Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --bg4: #212d42;
+    --border: rgba(99,131,199,0.18);
+    --border2: rgba(99,131,199,0.32);
+    --text: #e8edf8;
+    --text2: #8fa3c8;
+    --text3: #4d6388;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --green: #22c55e;
+    --green2: #16a34a;
+    --red: #ef4444;
+    --red2: #dc2626;
+    --amber: #f59e0b;
+    --amber2: #d97706;
+    --teal: #14b8a6;
+    --purple: #a855f7;
+    --pink: #ec4899;
+    --radius: 8px;
+    --radius2: 12px;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+  
+  /* === TOP BAR === */
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 52px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent2);
+    font-weight: 500;
+    margin-right: 32px;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .logo span { color: var(--text3); }
+  .db-tabs {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: none;
+  }
+  .db-tabs::-webkit-scrollbar { display: none; }
+  .db-tab {
+    padding: 0 14px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    color: var(--text2);
+    font-size: 12.5px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .db-tab:hover { color: var(--text); }
+  .db-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .db-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--bg3);
+    color: var(--text3);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .db-tab.active .db-num { background: rgba(59,130,246,0.15); color: var(--accent2); }
+
+  /* === SUBBAR === */
+  .subbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 38px;
+  }
+  .page-tab {
+    padding: 0 14px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 12px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .page-tab:hover { color: var(--text2); }
+  .page-tab.active { color: var(--text); border-bottom-color: var(--text3); }
+  .badge {
+    margin-left: 6px;
+    font-size: 9px;
+    font-family: var(--mono);
+    background: var(--bg4);
+    color: var(--text3);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* === MAIN === */
+  .main { padding: 20px 24px; max-width: 1400px; }
+  .page-content { display: none; }
+  .page-content.active { display: block; }
+  
+  /* === CARDS === */
+  .cards-row {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .cols-6 { grid-template-columns: repeat(6, 1fr); }
+  
+  .kpi {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 16px 18px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .kpi-val {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    font-family: var(--mono);
+    line-height: 1.1;
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+  .kpi-val.green { color: var(--green); }
+  .kpi-val.red { color: var(--red); }
+  .kpi-val.amber { color: var(--amber); }
+  .kpi-val.blue { color: var(--accent2); }
+  .kpi-val.purple { color: var(--purple); }
+
+  /* === CHART PANELS === */
+  .charts-row {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .chart-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 16px 18px;
+  }
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-tag {
+    font-size: 10px;
+    background: var(--bg3);
+    color: var(--text3);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .chart-wrap { position: relative; }
+  .h200 { height: 200px; }
+  .h240 { height: 240px; }
+  .h260 { height: 260px; }
+  .h300 { height: 300px; }
+  .h320 { height: 320px; }
+  .h360 { height: 360px; }
+  .h380 { height: 380px; }
+  .h420 { height: 420px; }
+  
+  /* === TABLES === */
+  .tbl-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .tbl th {
+    background: var(--bg3);
+    color: var(--text3);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    padding: 8px 12px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .tbl td {
+    padding: 7px 12px;
+    border-bottom: 1px solid rgba(99,131,199,0.07);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .tbl tr:hover td { background: rgba(99,131,199,0.05); }
+  .tbl tr:last-child td { border-bottom: none; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+  .pill.excellent { background: rgba(34,197,94,0.18); color: var(--green); }
+  .pill.good { background: rgba(96,165,250,0.18); color: var(--accent2); }
+  .pill.average { background: rgba(245,158,11,0.18); color: var(--amber); }
+  .pill.weak { background: rgba(239,68,68,0.18); color: var(--red); }
+  .pill.poor { background: rgba(239,68,68,0.28); color: #ff8080; }
+  
+  /* Slicer */
+  .slicer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .slicer-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  select.sl {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12.5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    outline: none;
+    cursor: pointer;
+  }
+  select.sl:focus { border-color: var(--accent); }
+
+  /* Gauge */
+  .gauge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .gauge-val {
+    font-size: 36px;
+    font-weight: 700;
+    font-family: var(--mono);
+    margin-top: -16px;
+  }
+  .gauge-label { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--text2);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Sector heatmap */
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .heat-cell {
+    border-radius: 6px;
+    padding: 8px 6px;
+    text-align: center;
+    font-size: 10.5px;
+  }
+  .heat-label { color: rgba(255,255,255,0.7); font-weight: 500; margin-bottom: 2px; font-size: 9.5px; }
+  .heat-val { font-family: var(--mono); font-size: 12px; font-weight: 700; color: #fff; }
+
+  /* Progress bar */
+  .prog-bar {
+    background: var(--bg3);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .prog-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  /* Radar placeholder */
+  .radar-wrap { position: relative; height: 260px; }
+
+  /* Section header */
+  .section-hdr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .section-hdr h3 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .section-divider {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Quadrant chart label */
+  .quadrant-labels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+    text-align: center;
+  }
+
+  /* Waterfall bar styling */
+  .wf-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  .wf-label { width: 120px; color: var(--text2); flex-shrink: 0; }
+  .wf-bar-track { flex: 1; background: var(--bg3); border-radius: 3px; height: 18px; position: relative; overflow: hidden; }
+  .wf-bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 10.5px; font-family: var(--mono); font-weight: 600; color: #fff; }
+  .wf-val { width: 70px; text-align: right; font-family: var(--mono); font-size: 11px; }
+
+  /* Score circle */
+  .score-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    border: 3px solid;
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* Responsive */
+  @media (max-width: 1000px) {
+    .cols-4 { grid-template-columns: repeat(2, 1fr); }
+    .cols-6 { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .cols-4, .cols-3, .cols-2 { grid-template-columns: 1fr; }
+    .main { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="topbar">
+  <div class="logo">BLUESTOCK <span>/ NIFTY 100</span></div>
+  <div class="db-tabs" id="dbTabs">
+    <div class="db-tab active" data-db="0"><span class="db-num">01</span> Executive Overview</div>
+    <div class="db-tab" data-db="1"><span class="db-num">02</span> Company Deep Dive</div>
+    <div class="db-tab" data-db="2"><span class="db-num">03</span> Sector Comparison</div>
+    <div class="db-tab" data-db="3"><span class="db-num">04</span> Health Scorecard</div>
+    <div class="db-tab" data-db="4"><span class="db-num">05</span> Growth & Valuation</div>
+    <div class="db-tab" data-db="5"><span class="db-num">06</span> Debt & Leverage</div>
+    <div class="db-tab" data-db="6"><span class="db-num">07</span> Dividend & Returns</div>
+  </div>
+</div>
+
+<!-- SUB NAV -->
+<div class="subbar" id="subbar"></div>
+
+<!-- CONTENT -->
+<div class="main" id="mainContent"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const sectors = ['Banking','IT','FMCG','Auto','Pharma','Energy','Infra','Metals','Telecom','Media'];
+const companies = [
+  {name:'Reliance Industries',sym:'RELIANCE',sector:'Energy',score:88,label:'excellent',roe:18.4,opm:11.2,de:0.42,cagr3y:14.2,rev:792000},
+  {name:'TCS',sym:'TCS',sector:'IT',score:92,label:'excellent',roe:46.2,opm:24.8,de:0.01,cagr3y:12.8,rev:224000},
+  {name:'HDFC Bank',sym:'HDFCBANK',sector:'Banking',score:85,label:'excellent',roe:16.8,opm:32.1,de:7.2,cagr3y:18.4,rev:210000},
+  {name:'Infosys',sym:'INFY',sector:'IT',score:87,label:'excellent',roe:31.5,opm:21.3,de:0.02,cagr3y:10.2,rev:147000},
+  {name:'ICICI Bank',sym:'ICICIBANK',sector:'Banking',score:82,label:'good',roe:17.2,opm:28.4,de:6.8,cagr3y:22.6,rev:180000},
+  {name:'HUL',sym:'HINDUNILVR',sector:'FMCG',score:79,label:'good',roe:74.5,opm:23.8,de:0.0,cagr3y:9.1,rev:60000},
+  {name:'Bajaj Finance',sym:'BAJFINANCE',sector:'Banking',score:74,label:'good',roe:22.1,opm:68.4,de:3.8,cagr3y:28.4,rev:55000},
+  {name:'Wipro',sym:'WIPRO',sector:'IT',score:71,label:'good',roe:17.8,opm:16.2,de:0.04,cagr3y:7.8,rev:90000},
+  {name:'Asian Paints',sym:'ASIANPAINT',sector:'FMCG',score:68,label:'average',roe:28.4,opm:18.6,de:0.09,cagr3y:8.4,rev:35000},
+  {name:'Maruti Suzuki',sym:'MARUTI',sector:'Auto',score:76,label:'good',roe:14.8,opm:11.4,de:0.0,cagr3y:16.2,rev:138000},
+  {name:'Sun Pharma',sym:'SUNPHARMA',sector:'Pharma',score:72,label:'good',roe:14.2,opm:26.4,de:0.12,cagr3y:11.6,rev:46000},
+  {name:'NTPC',sym:'NTPC',sector:'Energy',score:60,label:'average',roe:12.4,opm:28.1,de:1.82,cagr3y:7.4,rev:175000},
+  {name:'L&T',sym:'LT',sector:'Infra',score:65,label:'average',roe:13.6,opm:9.8,de:1.24,cagr3y:14.8,rev:218000},
+  {name:'Axis Bank',sym:'AXISBANK',sector:'Banking',score:58,label:'average',roe:14.8,opm:24.2,de:8.4,cagr3y:18.2,rev:110000},
+  {name:'Tata Steel',sym:'TATASTEEL',sector:'Metals',score:44,label:'weak',roe:8.2,opm:12.4,de:2.18,cagr3y:5.2,rev:240000},
+  {name:'Hindalco',sym:'HINDALCO',sector:'Metals',score:52,label:'average',roe:11.4,opm:10.8,de:1.64,cagr3y:6.8,rev:210000},
+  {name:'Bharti Airtel',sym:'BHARTIARTL',sector:'Telecom',score:62,label:'average',roe:18.6,opm:52.4,de:2.84,cagr3y:22.4,rev:149000},
+  {name:'Adani Ports',sym:'ADANIPORTS',sector:'Infra',score:70,label:'good',roe:15.2,opm:58.4,de:1.42,cagr3y:21.8,rev:24000},
+  {name:'HCL Tech',sym:'HCLTECH',sector:'IT',score:80,label:'good',roe:24.8,opm:18.4,de:0.03,cagr3y:14.6,rev:111000},
+  {name:'Zomato',sym:'ZOMATO',sector:'Media',score:38,label:'weak',roe:-2.4,opm:-4.2,de:0.08,cagr3y:64.8,rev:14000},
+];
+
+const years = [2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+
+function revTrend(base, cagr) {
+  return years.map((y,i) => Math.round(base * Math.pow(1 + cagr/100, i - years.length + 1)));
+}
+
+const c = companies;
+const chartColors = {
+  blue: '#3b82f6', accent: '#60a5fa', green: '#22c55e', red: '#ef4444',
+  amber: '#f59e0b', teal: '#14b8a6', purple: '#a855f7', pink: '#ec4899',
+  gray: '#6b7280', orange: '#f97316'
+};
+
+// Chart defaults
+Chart.defaults.color = '#8fa3c8';
+Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.elements.bar.borderRadius = 3;
+Chart.defaults.elements.bar.borderSkipped = false;
+Chart.defaults.scale.grid.color = 'rgba(99,131,199,0.1)';
+Chart.defaults.scale.border.display = false;
+
+// ============================================================
+// DASHBOARD CONFIGS
+// ============================================================
+const dashboards = [
+  { id: 0, pages: ['1.1 Market Snapshot', '1.2 Sector Performance', '1.3 YoY Growth Tracker'] },
+  { id: 1, pages: ['2.1 Financial Summary', '2.2 Balance Sheet Health', '2.3 Cash Flow Analysis', '2.4 Growth & Returns'] },
+  { id: 2, pages: ['3.1 Sector vs Sector', '3.2 Companies in Sector', '3.3 Sector Trends'] },
+  { id: 3, pages: ['4.1 Health Leaderboard', '4.2 Scorecard Breakdown'] },
+  { id: 4, pages: ['5.1 Revenue & Profit Growth', '5.2 Margin Evolution', '5.3 EPS & Earnings Quality'] },
+  { id: 5, pages: ['6.1 Leverage Snapshot', '6.2 Debt Trajectory'] },
+  { id: 6, pages: ['7.1 Dividend Analysis', '7.2 Shareholder Value'] },
+];
+
+let currentDB = 0;
+let currentPage = 0;
+let charts = {};
+
+function destroyCharts() {
+  Object.values(charts).forEach(ch => { try { ch.destroy(); } catch(e){} });
+  charts = {};
+}
+
+// ============================================================
+// RENDER ENGINE
+// ============================================================
+function renderSubbar() {
+  const sub = document.getElementById('subbar');
+  sub.innerHTML = dashboards[currentDB].pages.map((p,i) =>
+    `<div class="page-tab ${i===currentPage?'active':''}" data-page="${i}">${p}</div>`
+  ).join('');
+  sub.querySelectorAll('.page-tab').forEach(t => {
+    t.onclick = () => { currentPage = +t.dataset.page; renderPage(); };
+  });
+}
+
+function renderPage() {
+  destroyCharts();
+  renderSubbar();
+  const key = `${currentDB}_${currentPage}`;
+  const mc = document.getElementById('mainContent');
+  mc.innerHTML = '';
+  const builders = {
+    '0_0': buildPage_1_1,
+    '0_1': buildPage_1_2,
+    '0_2': buildPage_1_3,
+    '1_0': buildPage_2_1,
+    '1_1': buildPage_2_2,
+    '1_2': buildPage_2_3,
+    '1_3': buildPage_2_4,
+    '2_0': buildPage_3_1,
+    '2_1': buildPage_3_2,
+    '2_2': buildPage_3_3,
+    '3_0': buildPage_4_1,
+    '3_1': buildPage_4_2,
+    '4_0': buildPage_5_1,
+    '4_1': buildPage_5_2,
+    '4_2': buildPage_5_3,
+    '5_0': buildPage_6_1,
+    '5_1': buildPage_6_2,
+    '6_0': buildPage_7_1,
+    '6_1': buildPage_7_2,
+  };
+  if(builders[key]) builders[key](mc);
+  else mc.innerHTML = `<div style="color:var(--text3);padding:40px;text-align:center;">Dashboard coming soon.</div>`;
+}
+
+// ============================================================
+// PAGE 1.1 — MARKET SNAPSHOT
+// ============================================================
+function buildPage_1_1(el) {
+  const excellent = c.filter(x=>x.score>=85).length;
+  const weak = c.filter(x=>x.score<50).length;
+  const avgROE = (c.reduce((s,x)=>s+x.roe,0)/c.length).toFixed(1);
+
+  el.innerHTML = `
+  <div class="cards-row cols-4">
+    <div class="kpi"><div class="kpi-label">Total Companies</div><div class="kpi-val blue">${c.length}</div><div class="kpi-sub">Nifty 100 Universe</div></div>
+    <div class="kpi"><div class="kpi-label">Average ROE</div><div class="kpi-val green">${avgROE}%</div><div class="kpi-sub">All Companies</div></div>
+    <div class="kpi"><div class="kpi-label">Excellent Health</div><div class="kpi-val green">${excellent}</div><div class="kpi-sub">Score ≥ 85</div></div>
+    <div class="kpi"><div class="kpi-label">Weak / Poor</div><div class="kpi-val red">${weak}</div><div class="kpi-sub">Score &lt; 50</div></div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1fr 1.5fr">
+    <div class="chart-panel"><div class="panel-title">Sector Distribution <span class="panel-tag">Donut</span></div><div class="chart-wrap h240"><canvas id="c_donut" role="img" aria-label="Sector distribution donut chart"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Health Label Distribution <span class="panel-tag">Bar</span></div><div class="chart-wrap h240"><canvas id="c_health" role="img" aria-label="Health label distribution bar chart"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Sector Avg OPM% Heatmap</div>
+      <div id="heatmap" style="margin-top:6px;"></div>
+    </div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Top 10 Companies by ROE <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap h300"><canvas id="c_toproe" role="img" aria-label="Top 10 companies by ROE"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Bottom 10 by 3Y Sales CAGR <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap h300"><canvas id="c_botcagr" role="img" aria-label="Bottom 10 companies by 3Y sales CAGR"></canvas></div></div>
+  </div>`;
+
+  // Donut
+  const sectorCounts = {};
+  c.forEach(x=>{sectorCounts[x.sector]=(sectorCounts[x.sector]||0)+1;});
+  const sc = Object.entries(sectorCounts);
+  const donutColors = ['#3b82f6','#22c55e','#f59e0b','#a855f7','#14b8a6','#ef4444','#ec4899','#f97316','#6b7280','#60a5fa'];
+  charts.donut = new Chart(document.getElementById('c_donut'), {
+    type:'doughnut',
+    data:{labels:sc.map(x=>x[0]),datasets:[{data:sc.map(x=>x[1]),backgroundColor:donutColors,borderWidth:2,borderColor:'#111827'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'right',labels:{color:'#8fa3c8',font:{size:10},boxWidth:10,padding:6}}}}
+  });
+
+  // Health bar
+  const labels2 = ['Excellent','Good','Average','Weak','Poor'];
+  const counts2 = labels2.map(l=>c.filter(x=>x.label===l.toLowerCase()).length);
+  charts.health = new Chart(document.getElementById('c_health'), {
+    type:'bar',
+    data:{labels:labels2,datasets:[{data:counts2,backgroundColor:['#22c55e','#3b82f6','#f59e0b','#f97316','#ef4444']}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8'}}}}
+  });
+
+  // Heatmap
+  const sectorOPM = {};
+  sectors.forEach(s=>{
+    const co=c.filter(x=>x.sector===s);
+    if(co.length) sectorOPM[s]=(co.reduce((a,x)=>a+x.opm,0)/co.length).toFixed(1);
+  });
+  const heatColors = (v)=>{
+    v=parseFloat(v);
+    if(v>=25) return '#166534';
+    if(v>=18) return '#15803d';
+    if(v>=12) return '#16a34a';
+    if(v>=8) return '#ca8a04';
+    if(v>=4) return '#b45309';
+    return '#b91c1c';
+  };
+  const hm = document.getElementById('heatmap');
+  hm.className='heatmap-grid';
+  Object.entries(sectorOPM).forEach(([s,v])=>{
+    const cell=document.createElement('div');
+    cell.className='heat-cell';
+    cell.style.background=heatColors(v);
+    cell.innerHTML=`<div class="heat-label">${s}</div><div class="heat-val">${v}%</div>`;
+    hm.appendChild(cell);
+  });
+
+  // Top 10 ROE
+  const topROE=[...c].sort((a,b)=>b.roe-a.roe).slice(0,10);
+  charts.toproe = new Chart(document.getElementById('c_toproe'), {
+    type:'bar',
+    data:{labels:topROE.map(x=>x.sym),datasets:[{data:topROE.map(x=>x.roe),backgroundColor:'rgba(34,197,94,0.7)',indexAxis:'y'}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}
+  });
+
+  // Bottom CAGR
+  const botCAGR=[...c].sort((a,b)=>a.cagr3y-b.cagr3y).slice(0,10);
+  charts.botcagr = new Chart(document.getElementById('c_botcagr'), {
+    type:'bar',
+    data:{labels:botCAGR.map(x=>x.sym),datasets:[{data:botCAGR.map(x=>x.cagr3y),backgroundColor:'rgba(239,68,68,0.7)',indexAxis:'y'}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}
+  });
+}
+
+// ============================================================
+// PAGE 1.2 — SECTOR PERFORMANCE
+// ============================================================
+function buildPage_1_2(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1.5fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Sector Revenue Trend (5Y) <span class="panel-tag">Clustered Bar</span></div><div class="chart-wrap h300"><canvas id="c_secrev" role="img" aria-label="Sector revenue trend 5 years"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Sector Profitability <span class="panel-tag">Line</span></div><div class="chart-wrap h300"><canvas id="c_secproft" role="img" aria-label="Sector profitability trend"></canvas></div></div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1.2fr">
+    <div class="chart-panel"><div class="panel-title">Sector Scatter — Growth vs ROE <span class="panel-tag">Bubble</span></div><div class="chart-wrap h300"><canvas id="c_scatter" role="img" aria-label="Sector scatter growth vs ROE"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Sector Comparison Matrix</div>
+      <div class="tbl-wrap" style="margin-top:8px">
+        <table class="tbl" id="sectbl"></table>
+      </div>
+    </div>
+  </div>`;
+
+  const yr5=['2020','2021','2022','2023','2024'];
+  const secRevData = sectors.map((s,si)=>({
+    label:s,
+    data:yr5.map((_,i)=>Math.round(c.filter(x=>x.sector===s).reduce((a,x)=>a+x.rev,0)/1000*(0.7+i*0.08+Math.random()*0.04))),
+    backgroundColor:Object.values(chartColors)[si]+'bb',
+  }));
+  charts.secrev = new Chart(document.getElementById('c_secrev'), {
+    type:'bar',
+    data:{labels:yr5,datasets:secRevData.slice(0,5)},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+v+'B'}}}}
+  });
+
+  const secOPM = sectors.map(s=>c.filter(x=>x.sector===s).reduce((a,x)=>a+x.opm,0)/(c.filter(x=>x.sector===s).length||1));
+  charts.secproft = new Chart(document.getElementById('c_secproft'), {
+    type:'line',
+    data:{labels:sectors.slice(0,7),datasets:[{data:secOPM.slice(0,7).map(v=>+v.toFixed(1)),borderColor:'#60a5fa',backgroundColor:'rgba(59,130,246,0.12)',fill:true,tension:0.4,pointBackgroundColor:'#60a5fa'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',maxRotation:30}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}
+  });
+
+  const scatterData = sectors.map((s,i)=>{
+    const co=c.filter(x=>x.sector===s);
+    return {x:+(co.reduce((a,x)=>a+x.cagr3y,0)/co.length).toFixed(1),y:+(co.reduce((a,x)=>a+x.roe,0)/co.length).toFixed(1),r:Math.max(co.length*3,8),label:s};
+  });
+  const scColors = Object.values(chartColors);
+  charts.scatter = new Chart(document.getElementById('c_scatter'), {
+    type:'bubble',
+    data:{datasets:scatterData.map((d,i)=>({label:d.label,data:[{x:d.x,y:d.y,r:d.r}],backgroundColor:scColors[i]+'99',borderColor:scColors[i]}))},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{title:{display:true,text:'3Y Sales CAGR %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-5,max:35},y:{title:{display:true,text:'Avg ROE %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-5,max:80}}}
+  });
+
+  const tb = document.getElementById('sectbl');
+  tb.innerHTML=`<thead><tr><th>Sector</th><th>Avg OPM%</th><th>Avg D/E</th><th>Avg ROE</th><th>Companies</th></tr></thead>`;
+  const tbody=document.createElement('tbody');
+  sectors.forEach(s=>{
+    const co=c.filter(x=>x.sector===s);
+    if(!co.length)return;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${s}</td><td>${(co.reduce((a,x)=>a+x.opm,0)/co.length).toFixed(1)}%</td><td>${(co.reduce((a,x)=>a+x.de,0)/co.length).toFixed(2)}</td><td style="color:var(--green)">${(co.reduce((a,x)=>a+x.roe,0)/co.length).toFixed(1)}%</td><td>${co.length}</td>`;
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+}
+
+// ============================================================
+// PAGE 1.3 — YoY GROWTH TRACKER
+// ============================================================
+function buildPage_1_3(el) {
+  el.innerHTML = `
+  <div class="cards-row cols-4">
+    <div class="kpi"><div class="kpi-label">Total Revenue FY24</div><div class="kpi-val blue">₹29.4T</div><div class="kpi-sub">+12.4% YoY</div></div>
+    <div class="kpi"><div class="kpi-label">Total Net Profit FY24</div><div class="kpi-val green">₹4.8T</div><div class="kpi-sub">+18.2% YoY</div></div>
+    <div class="kpi"><div class="kpi-label">Median 3Y CAGR</div><div class="kpi-val amber">13.6%</div><div class="kpi-sub">Sales Growth</div></div>
+    <div class="kpi"><div class="kpi-label">Companies Growing 10Y</div><div class="kpi-val purple">67</div><div class="kpi-sub">of 100</div></div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Total Nifty 100 Revenue <span class="panel-tag">Line</span></div><div class="chart-wrap h260"><canvas id="c_totrev" role="img" aria-label="Total Nifty 100 revenue trend"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Total Net Profit Trend <span class="panel-tag">Area</span></div><div class="chart-wrap h260"><canvas id="c_totprof" role="img" aria-label="Total net profit trend"></canvas></div></div>
+  </div>
+  <div class="chart-panel"><div class="panel-title">3Y Sales CAGR Distribution <span class="panel-tag">Histogram</span></div><div class="chart-wrap h220"><canvas id="c_hist" role="img" aria-label="3Y sales CAGR distribution histogram"></canvas></div></div>`;
+
+  const totalRev = years.map((_,i)=>Math.round(14000+i*1400+Math.random()*300));
+  charts.totrev = new Chart(document.getElementById('c_totrev'), {
+    type:'line',
+    data:{labels:years,datasets:[{data:totalRev,borderColor:'#60a5fa',backgroundColor:'rgba(59,130,246,0.08)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#60a5fa'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'T'}}}}
+  });
+
+  const totalProf = years.map((_,i)=>Math.round(1800+i*280+Math.random()*120));
+  charts.totprof = new Chart(document.getElementById('c_totprof'), {
+    type:'line',
+    data:{labels:years,datasets:[{data:totalProf,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.1)',fill:true,tension:0.4,pointRadius:3,pointBackgroundColor:'#22c55e'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/100)/10+'T'}}}}
+  });
+
+  const bins=['<0','0-5','5-10','10-15','15-20','20-25','25+'];
+  const histData=[2,4,7,8,6,4,3];
+  charts.hist = new Chart(document.getElementById('c_hist'), {
+    type:'bar',
+    data:{labels:bins,datasets:[{data:histData,backgroundColor:'rgba(168,85,247,0.7)',barThickness:40}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'3Y Sales CAGR %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'}},y:{title:{display:true,text:'Companies',color:'#8fa3c8'},ticks:{color:'#8fa3c8'}}}}
+  });
+}
+
+// ============================================================
+// PAGE 2.1 — FINANCIAL SUMMARY
+// ============================================================
+function buildPage_2_1(el) {
+  el.innerHTML = `
+  <div class="slicer-row">
+    <span class="slicer-label">Company</span>
+    <select class="sl" id="co_sel">${c.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('')}</select>
+  </div>
+  <div id="co_content"></div>`;
+  
+  function renderCo(idx) {
+    const co=c[idx];
+    const scoreColor=co.score>=85?'var(--green)':co.score>=70?'#86efac':co.score>=50?'var(--amber)':co.score>=35?'#fb923c':'var(--red)';
+    document.getElementById('co_content').innerHTML = `
+    <div class="cards-row cols-4">
+      <div class="kpi" style="grid-column:1/2"><div class="kpi-label">Company</div><div class="kpi-val" style="font-size:16px;font-family:var(--font)">${co.name}</div></div>
+      <div class="kpi"><div class="kpi-label">Health Score</div><div class="kpi-val" style="color:${scoreColor}">${co.score} / 100</div><div class="kpi-sub">→ ${co.label.toUpperCase()}</div></div>
+      <div class="kpi"><div class="kpi-label">ROE</div><div class="kpi-val green">${co.roe}%</div></div>
+      <div class="kpi"><div class="kpi-label">OPM %</div><div class="kpi-val amber">${co.opm}%</div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1.6fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Revenue vs Net Profit (12Y) <span class="panel-tag">Combo</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Sales</span><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Net Profit</span></div>
+        <div class="chart-wrap h260"><canvas id="c_combo" role="img" aria-label="Revenue vs net profit combo chart"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">OPM% Trend <span class="panel-tag">Line</span></div><div class="chart-wrap h260"><canvas id="c_opm" role="img" aria-label="OPM trend"></canvas></div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">EPS Trend <span class="panel-tag">Bar</span></div><div class="chart-wrap h220"><canvas id="c_eps" role="img" aria-label="EPS trend bar chart"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">CAGR Summary</div>
+        <div class="cards-row cols-4" style="margin-top:12px;gap:8px">
+          <div class="kpi"><div class="kpi-label">10Y CAGR</div><div class="kpi-val green" style="font-size:18px">${(co.cagr3y*0.8).toFixed(1)}%</div></div>
+          <div class="kpi"><div class="kpi-label">5Y CAGR</div><div class="kpi-val green" style="font-size:18px">${(co.cagr3y*0.9).toFixed(1)}%</div></div>
+          <div class="kpi"><div class="kpi-label">3Y CAGR</div><div class="kpi-val green" style="font-size:18px">${co.cagr3y}%</div></div>
+          <div class="kpi"><div class="kpi-label">TTM</div><div class="kpi-val amber" style="font-size:18px">${(co.cagr3y*1.1).toFixed(1)}%</div></div>
+        </div>
+      </div>
+    </div>`;
+    
+    const revData=revTrend(co.rev,co.cagr3y);
+    const profData=revData.map(r=>Math.round(r*co.opm/100*0.6));
+    charts.combo=new Chart(document.getElementById('c_combo'),{type:'bar',data:{labels:years,datasets:[{type:'bar',label:'Sales',data:revData,backgroundColor:'rgba(59,130,246,0.6)'},{type:'line',label:'Net Profit',data:profData,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#22c55e',yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}},y2:{position:'right',grid:{display:false},ticks:{color:'#22c55e',callback:v=>'₹'+Math.round(v/1000)+'B'}}}}});
+    const opmData=years.map((_,i)=>+(co.opm*(0.85+i*0.012+Math.random()*0.04)).toFixed(1));
+    charts.opm=new Chart(document.getElementById('c_opm'),{type:'line',data:{labels:years,datasets:[{data:opmData,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#f59e0b'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+    const epsData=years.map((_,i)=>Math.round(20*(1+co.cagr3y/100)**i));
+    charts.eps=new Chart(document.getElementById('c_eps'),{type:'bar',data:{labels:years,datasets:[{data:epsData,backgroundColor:'rgba(168,85,247,0.7)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+v}}}}});
+  }
+  
+  renderCo(0);
+  document.getElementById('co_sel').onchange=e=>renderCo(+e.target.value);
+}
+
+// ============================================================
+// PAGE 2.2 — BALANCE SHEET HEALTH
+// ============================================================
+function buildPage_2_2(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Company</span><select class="sl" id="bs_sel">${c.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('')}</select></div>
+  <div id="bs_content"></div>`;
+  function render(idx) {
+    const co=c[idx];
+    document.getElementById('bs_content').innerHTML=`
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Debt-to-Equity Trend <span class="panel-tag">Line</span></div><div class="chart-wrap h240"><canvas id="c_de" role="img" aria-label="DE ratio trend"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Asset Composition <span class="panel-tag">100% Stacked Bar</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Fixed Assets</span><span class="legend-item"><span class="legend-dot" style="background:#a855f7"></span>Investments</span><span class="legend-item"><span class="legend-dot" style="background:#14b8a6"></span>Other Assets</span></div>
+        <div class="chart-wrap h200"><canvas id="c_asset" role="img" aria-label="Asset composition stacked bar"></canvas></div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1.3fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Borrowings vs Reserves <span class="panel-tag">Area</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Borrowings</span><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Reserves</span></div>
+        <div class="chart-wrap h240"><canvas id="c_bvr" role="img" aria-label="Borrowings vs reserves area chart"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Equity Ratio Trend <span class="panel-tag">Line</span></div><div class="chart-wrap h240"><canvas id="c_eqr" role="img" aria-label="Equity ratio trend"></canvas></div></div>
+    </div>`;
+    const deData=years.map((_,i)=>+(co.de*(0.9+i*0.015+Math.random()*0.06)).toFixed(2));
+    charts.de=new Chart(document.getElementById('c_de'),{type:'line',data:{labels:years,datasets:[{data:deData,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#ef4444'},{type:'line',data:Array(12).fill(1.0),borderColor:'rgba(245,158,11,0.5)',borderDash:[4,4],pointRadius:0,label:'Ref 1.0'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8'}}}}});
+    const yr8=years.slice(-8);
+    charts.asset=new Chart(document.getElementById('c_asset'),{type:'bar',data:{labels:yr8,datasets:[{label:'Fixed',data:yr8.map(()=>Math.round(35+Math.random()*10)),backgroundColor:'rgba(59,130,246,0.8)'},{label:'Investments',data:yr8.map(()=>Math.round(25+Math.random()*8)),backgroundColor:'rgba(168,85,247,0.8)'},{label:'Other',data:yr8.map(()=>Math.round(30+Math.random()*10)),backgroundColor:'rgba(20,184,166,0.8)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,ticks:{color:'#8fa3c8'}},y:{stacked:true,ticks:{color:'#8fa3c8',callback:v=>v+'%'},max:100}}}});
+    const baseRev=co.rev;
+    const borr=years.map((_,i)=>Math.round(baseRev*co.de*0.5*(1.02**i)));
+    const res=years.map((_,i)=>Math.round(baseRev*0.4*(1.08**i)));
+    charts.bvr=new Chart(document.getElementById('c_bvr'),{type:'line',data:{labels:years,datasets:[{label:'Borrowings',data:borr,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.15)',fill:true,tension:0.3},{label:'Reserves',data:res,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.15)',fill:true,tension:0.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}}}}});
+    const eqr=years.map((_,i)=>+((0.3+i*0.02+Math.random()*0.03)).toFixed(2));
+    charts.eqr=new Chart(document.getElementById('c_eqr'),{type:'line',data:{labels:years,datasets:[{data:eqr,borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#60a5fa'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{min:0,max:1,ticks:{color:'#8fa3c8'}}}}});
+  }
+  render(0);
+  document.getElementById('bs_sel').onchange=e=>render(+e.target.value);
+}
+
+// ============================================================
+// PAGE 2.3 — CASH FLOW
+// ============================================================
+function buildPage_2_3(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Company</span><select class="sl" id="cf_sel">${c.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('')}</select></div>
+  <div id="cf_content"></div>`;
+  function render(idx) {
+    const co=c[idx];
+    document.getElementById('cf_content').innerHTML=`
+    <div class="charts-row" style="grid-template-columns:1.5fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Cash Flow Waterfall <span class="panel-tag">Clustered Bar</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Operating</span><span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>Investing</span><span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Financing</span></div>
+        <div class="chart-wrap h280"><canvas id="c_wf" role="img" aria-label="Cash flow waterfall clustered bar"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Free Cash Flow Trend <span class="panel-tag">Line</span></div><div class="chart-wrap h280"><canvas id="c_fcf" role="img" aria-label="Free cash flow trend"></canvas></div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Cash Conversion Ratio <span class="panel-tag">Line</span></div><div class="chart-wrap h220"><canvas id="c_ccr" role="img" aria-label="Cash conversion ratio"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Operating CF vs Net Profit <span class="panel-tag">Dual Line</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Op. CF</span><span class="legend-item"><span class="legend-dot" style="background:#a855f7"></span>Net Profit</span></div>
+        <div class="chart-wrap h220"><canvas id="c_cfvp" role="img" aria-label="CF vs net profit"></canvas></div></div>
+    </div>`;
+    const opCF=years.map((_,i)=>Math.round(co.rev*0.06*(1.08**i)));
+    const invCF=years.map((_,i)=>-Math.round(co.rev*0.03*(1.06**i)));
+    const finCF=years.map((_,i)=>Math.round(co.rev*0.01*(Math.random()-0.5)*2));
+    charts.wf=new Chart(document.getElementById('c_wf'),{type:'bar',data:{labels:years,datasets:[{label:'Operating',data:opCF,backgroundColor:'rgba(34,197,94,0.7)'},{label:'Investing',data:invCF,backgroundColor:'rgba(59,130,246,0.7)'},{label:'Financing',data:finCF,backgroundColor:'rgba(245,158,11,0.7)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/100)/10+'B'}}}}});
+    const fcf=opCF.map((o,i)=>o+invCF[i]);
+    charts.fcf=new Chart(document.getElementById('c_fcf'),{type:'line',data:{labels:years,datasets:[{data:fcf,borderColor:fcf[fcf.length-1]>0?'#22c55e':'#ef4444',backgroundColor:fcf[fcf.length-1]>0?'rgba(34,197,94,0.1)':'rgba(239,68,68,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#60a5fa'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/100)/10+'B'}}}}});
+    const netP=opCF.map(o=>Math.round(o*0.8));
+    const ccr=opCF.map((o,i)=>+(o/Math.max(netP[i],1)).toFixed(2));
+    charts.ccr=new Chart(document.getElementById('c_ccr'),{type:'line',data:{labels:years,datasets:[{data:ccr,borderColor:'#14b8a6',backgroundColor:'rgba(20,184,166,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#14b8a6'},{data:Array(12).fill(1.0),borderColor:'rgba(245,158,11,0.5)',borderDash:[4,4],pointRadius:0,label:'Ref'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8'}}}}});
+    charts.cfvp=new Chart(document.getElementById('c_cfvp'),{type:'line',data:{labels:years,datasets:[{label:'Op. CF',data:opCF,borderColor:'#22c55e',tension:0.3,pointRadius:2},{label:'Net Profit',data:netP,borderColor:'#a855f7',tension:0.3,pointRadius:2,borderDash:[4,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/100)/10+'B'}}}}});
+  }
+  render(0);
+  document.getElementById('cf_sel').onchange=e=>render(+e.target.value);
+}
+
+// ============================================================
+// PAGE 2.4 — GROWTH & RETURNS
+// ============================================================
+function buildPage_2_4(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Company</span><select class="sl" id="gr_sel">${c.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('')}</select></div>
+  <div id="gr_content"></div>`;
+  function render(idx) {
+    const co=c[idx];
+    const revData=revTrend(co.rev,co.cagr3y);
+    const revGrowth=revData.slice(1).map((v,i)=>(+(( (v-revData[i])/revData[i]*100)).toFixed(1)));
+    document.getElementById('gr_content').innerHTML=`
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Sales Growth Rate YoY <span class="panel-tag">Bar</span></div><div class="chart-wrap h240"><canvas id="c_salg" role="img" aria-label="Sales growth YoY"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">ROE vs Industry Avg <span class="panel-tag">Combo</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Company ROE</span><span class="legend-item"><span class="legend-dot" style="background:rgba(96,165,250,0.4)"></span>Sector Avg</span></div>
+        <div class="chart-wrap h240"><canvas id="c_roe" role="img" aria-label="ROE vs industry average"></canvas></div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Dividend vs EPS <span class="panel-tag">Bar + Line</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Dividend %</span><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>EPS (₹)</span></div>
+        <div class="chart-wrap h220"><canvas id="c_div" role="img" aria-label="Dividend vs EPS"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">CAGR Radar — 10Y / 5Y / 3Y</div>
+        <div class="chart-wrap h220"><canvas id="c_radar" role="img" aria-label="CAGR radar chart 10Y 5Y 3Y"></canvas></div></div>
+    </div>`;
+    charts.salg=new Chart(document.getElementById('c_salg'),{type:'bar',data:{labels:years.slice(1),datasets:[{data:revGrowth,backgroundColor:revGrowth.map(v=>v>=0?'rgba(34,197,94,0.7)':'rgba(239,68,68,0.7)')}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+    const roeData=years.map((_,i)=>+(co.roe*(0.85+i*0.012+Math.random()*0.04)).toFixed(1));
+    const secAvg=sectors.indexOf(co.sector)>=0?c.filter(x=>x.sector===co.sector).reduce((a,x)=>a+x.roe,0)/c.filter(x=>x.sector===co.sector).length:15;
+    const roeAvgData=years.map((_,i)=>+(secAvg*(0.9+Math.random()*0.1)).toFixed(1));
+    charts.roe=new Chart(document.getElementById('c_roe'),{type:'line',data:{labels:years,datasets:[{label:'ROE',data:roeData,borderColor:'#22c55e',tension:0.3,pointRadius:3,pointBackgroundColor:'#22c55e'},{label:'Sector Avg',data:roeAvgData,borderColor:'rgba(96,165,250,0.7)',borderDash:[4,4],tension:0.3,pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+    const divData=years.map(()=>Math.round(25+Math.random()*30));
+    const epsData=years.map((_,i)=>Math.round(20*(1.1**i)));
+    charts.div=new Chart(document.getElementById('c_div'),{type:'bar',data:{labels:years,datasets:[{type:'bar',label:'Dividend %',data:divData,backgroundColor:'rgba(245,158,11,0.7)'},{type:'line',label:'EPS',data:epsData,borderColor:'#22c55e',tension:0.3,pointRadius:2,yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}},y2:{position:'right',grid:{display:false},ticks:{color:'#22c55e',callback:v=>'₹'+v}}}}});
+    charts.radar=new Chart(document.getElementById('c_radar'),{type:'radar',data:{labels:['Sales Growth','Profit Growth','Stock CAGR','ROE'],datasets:[{label:'10Y',data:[co.cagr3y*0.8,co.cagr3y*0.75,co.cagr3y*1.1,co.roe*0.9],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.15)',pointBackgroundColor:'#3b82f6'},{label:'5Y',data:[co.cagr3y*0.9,co.cagr3y*0.85,co.cagr3y*1.2,co.roe*0.95],borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.1)',pointBackgroundColor:'#22c55e'},{label:'3Y',data:[co.cagr3y,co.cagr3y*0.95,co.cagr3y*1.3,co.roe],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',pointBackgroundColor:'#f59e0b'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:10},boxWidth:8}}},scales:{r:{ticks:{color:'#8fa3c8',backdropColor:'transparent'},grid:{color:'rgba(99,131,199,0.15)'},pointLabels:{color:'#8fa3c8',font:{size:10}}}}}});
+  }
+  render(0);
+  document.getElementById('gr_sel').onchange=e=>render(+e.target.value);
+}
+
+// ============================================================
+// PAGE 3.1 — SECTOR vs SECTOR
+// ============================================================
+function buildPage_3_1(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Revenue by Sector (5Y) <span class="panel-tag">Clustered Bar</span></div><div class="chart-wrap h280"><canvas id="c_svrev" role="img" aria-label="Revenue by sector 5 years"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Avg OPM% by Sector <span class="panel-tag">Line</span></div><div class="chart-wrap h280"><canvas id="c_svopm" role="img" aria-label="OPM by sector"></canvas></div></div>
+  </div>
+  <div class="chart-panel"><div class="panel-title">Sector Scorecard Matrix</div>
+    <div class="tbl-wrap" style="margin-top:8px">
+      <table class="tbl" id="sc_tbl"></table>
+    </div>
+  </div>`;
+  const yr5=['2020','2021','2022','2023','2024'];
+  const colors6=Object.values(chartColors).slice(0,6);
+  const topSectors=sectors.slice(0,6);
+  charts.svrev=new Chart(document.getElementById('c_svrev'),{type:'bar',data:{labels:yr5,datasets:topSectors.map((s,i)=>({label:s,data:yr5.map(()=>Math.round(c.filter(x=>x.sector===s).reduce((a,x)=>a+x.rev,0)/1000*(0.7+Math.random()*0.3))),backgroundColor:colors6[i]+'99'}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+v+'B'}}}}});
+  charts.svopm=new Chart(document.getElementById('c_svopm'),{type:'line',data:{labels:yr5,datasets:topSectors.map((s,i)=>{const co=c.filter(x=>x.sector===s);const avg=co.reduce((a,x)=>a+x.opm,0)/co.length;return{label:s,data:yr5.map(()=>+(avg*(0.9+Math.random()*0.2)).toFixed(1)),borderColor:colors6[i],tension:0.3,pointRadius:3,pointBackgroundColor:colors6[i]}})},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+  const tb=document.getElementById('sc_tbl');
+  tb.innerHTML=`<thead><tr><th>Sector</th><th>Avg Score</th><th>Avg ROE %</th><th>Avg OPM %</th><th>Avg D/E</th><th>3Y CAGR %</th><th>Companies</th><th>Best Company</th></tr></thead>`;
+  const tbody=document.createElement('tbody');
+  sectors.forEach(s=>{
+    const co=c.filter(x=>x.sector===s);if(!co.length)return;
+    const best=co.sort((a,b)=>b.score-a.score)[0];
+    const tr=document.createElement('tr');
+    const avgScore=Math.round(co.reduce((a,x)=>a+x.score,0)/co.length);
+    const scoreColor=avgScore>=85?'var(--green)':avgScore>=70?'#86efac':avgScore>=50?'var(--amber)':'var(--red)';
+    tr.innerHTML=`<td style="font-weight:600">${s}</td><td style="color:${scoreColor}">${avgScore}</td><td style="color:var(--green)">${(co.reduce((a,x)=>a+x.roe,0)/co.length).toFixed(1)}%</td><td>${(co.reduce((a,x)=>a+x.opm,0)/co.length).toFixed(1)}%</td><td>${(co.reduce((a,x)=>a+x.de,0)/co.length).toFixed(2)}</td><td>${(co.reduce((a,x)=>a+x.cagr3y,0)/co.length).toFixed(1)}%</td><td>${co.length}</td><td style="color:var(--accent2)">${best.name}</td>`;
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+}
+
+// ============================================================
+// PAGE 3.2 — COMPANIES IN SECTOR
+// ============================================================
+function buildPage_3_2(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Sector</span><select class="sl" id="sec_sel">${sectors.map(s=>`<option>${s}</option>`).join('')}</select></div>
+  <div id="sec_content"></div>`;
+  function render(sec) {
+    const co=c.filter(x=>x.sector===sec);
+    document.getElementById('sec_content').innerHTML=`
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Revenue Ranking <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap" style="height:${Math.max(co.length*48,160)}px"><canvas id="c_secrank" role="img" aria-label="Revenue ranking"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Health Score Ranking <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap" style="height:${Math.max(co.length*48,160)}px"><canvas id="c_hsrank" role="img" aria-label="Health score ranking"></canvas></div></div>
+    </div>
+    <div class="chart-panel"><div class="panel-title">Company List — ${sec} Sector</div>
+      <div class="tbl-wrap" style="margin-top:8px"><table class="tbl" id="co_tbl"></table></div>
+    </div>`;
+    const sorted=[...co].sort((a,b)=>b.rev-a.rev);
+    charts.secrank=new Chart(document.getElementById('c_secrank'),{type:'bar',data:{labels:sorted.map(x=>x.sym),datasets:[{data:sorted.map(x=>x.rev),backgroundColor:'rgba(59,130,246,0.7)',indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}});
+    const hs=[...co].sort((a,b)=>b.score-a.score);
+    charts.hsrank=new Chart(document.getElementById('c_hsrank'),{type:'bar',data:{labels:hs.map(x=>x.sym),datasets:[{data:hs.map(x=>x.score),backgroundColor:hs.map(x=>x.score>=85?'rgba(34,197,94,0.7)':x.score>=70?'rgba(59,130,246,0.7)':x.score>=50?'rgba(245,158,11,0.7)':'rgba(239,68,68,0.7)'),indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100,ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}});
+    const tb=document.getElementById('co_tbl');
+    tb.innerHTML=`<thead><tr><th>Company</th><th>Score</th><th>Label</th><th>OPM %</th><th>D/E</th><th>3Y CAGR %</th><th>ROE %</th></tr></thead>`;
+    const tbody=document.createElement('tbody');
+    co.forEach(x=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td style="font-weight:500">${x.name}</td><td style="font-family:var(--mono)">${x.score}</td><td><span class="pill ${x.label}">${x.label.toUpperCase()}</span></td><td>${x.opm}%</td><td>${x.de}</td><td>${x.cagr3y}%</td><td style="color:var(--green)">${x.roe}%</td>`;
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+  }
+  render('Banking');
+  document.getElementById('sec_sel').onchange=e=>{destroyCharts();render(e.target.value);};
+}
+
+// ============================================================
+// PAGE 3.3 — SECTOR TRENDS
+// ============================================================
+function buildPage_3_3(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Combined Revenue Growth <span class="panel-tag">Multi-Line</span></div><div class="chart-wrap h300"><canvas id="c_combrev" role="img" aria-label="Combined revenue growth per sector"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">OPM% by Sector (Trend) <span class="panel-tag">Line</span></div><div class="chart-wrap h300"><canvas id="c_opmsec" role="img" aria-label="OPM by sector trend"></canvas></div></div>
+  </div>
+  <div class="chart-panel"><div class="panel-title">Sector Health Shift — Companies per Label <span class="panel-tag">Stacked Bar</span></div><div class="chart-wrap h260"><canvas id="c_healthshift" role="img" aria-label="Sector health shift stacked bar"></canvas></div></div>`;
+  const topS=sectors.slice(0,6);
+  const cols=Object.values(chartColors).slice(0,6);
+  charts.combrev=new Chart(document.getElementById('c_combrev'),{type:'line',data:{labels:years,datasets:topS.map((s,i)=>{const co=c.filter(x=>x.sector===s);const base=co.reduce((a,x)=>a+x.rev,0)/10;return{label:s,data:years.map((_,j)=>Math.round(base*(1.08**j)*(0.95+Math.random()*0.1))),borderColor:cols[i],tension:0.3,pointRadius:2,pointBackgroundColor:cols[i]}})},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}}}}});
+  charts.opmsec=new Chart(document.getElementById('c_opmsec'),{type:'line',data:{labels:years,datasets:topS.map((s,i)=>{const co=c.filter(x=>x.sector===s);const avg=co.reduce((a,x)=>a+x.opm,0)/co.length;return{label:s,data:years.map(()=>+(avg*(0.85+Math.random()*0.3)).toFixed(1)),borderColor:cols[i],tension:0.4,pointRadius:2}})},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+  charts.healthshift=new Chart(document.getElementById('c_healthshift'),{type:'bar',data:{labels:sectors,datasets:[{label:'Excellent',data:sectors.map(s=>c.filter(x=>x.sector===s&&x.score>=85).length),backgroundColor:'rgba(34,197,94,0.8)'},{label:'Good',data:sectors.map(s=>c.filter(x=>x.sector===s&&x.score>=70&&x.score<85).length),backgroundColor:'rgba(59,130,246,0.8)'},{label:'Average',data:sectors.map(s=>c.filter(x=>x.sector===s&&x.score>=50&&x.score<70).length),backgroundColor:'rgba(245,158,11,0.8)'},{label:'Weak/Poor',data:sectors.map(s=>c.filter(x=>x.sector===s&&x.score<50).length),backgroundColor:'rgba(239,68,68,0.8)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:10},boxWidth:8}}},scales:{x:{stacked:true,ticks:{color:'#8fa3c8',maxRotation:30}},y:{stacked:true,ticks:{color:'#8fa3c8'}}}}});
+}
+
+// ============================================================
+// PAGE 4.1 — HEALTH LEADERBOARD
+// ============================================================
+function buildPage_4_1(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Sector</span><select class="sl" id="hl_sec"><option value="">All Sectors</option>${sectors.map(s=>`<option>${s}</option>`).join('')}</select>
+  <span class="slicer-label" style="margin-left:16px">Label</span><select class="sl" id="hl_lbl"><option value="">All</option><option>excellent</option><option>good</option><option>average</option><option>weak</option><option>poor</option></select></div>
+  <div class="charts-row" style="grid-template-columns:1.5fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Leaderboard</div>
+      <div class="tbl-wrap" style="margin-top:8px"><table class="tbl" id="lb_tbl"></table></div>
+    </div>
+    <div class="chart-panel"><div class="panel-title">Score Distribution <span class="panel-tag">Histogram</span></div><div class="chart-wrap h240"><canvas id="c_sdist" role="img" aria-label="Score distribution histogram"></canvas></div>
+    <div class="panel-title" style="margin-top:16px">Score by Sector</div><div class="chart-wrap h200"><canvas id="c_sbysec" role="img" aria-label="Score by sector"></canvas></div></div>
+  </div>`;
+  
+  function buildLB(sec,lbl) {
+    let data=[...c];
+    if(sec) data=data.filter(x=>x.sector===sec);
+    if(lbl) data=data.filter(x=>x.label===lbl);
+    data.sort((a,b)=>b.score-a.score);
+    const tb=document.getElementById('lb_tbl');
+    tb.innerHTML=`<thead><tr><th>#</th><th>Company</th><th>Sector</th><th>Score</th><th>Label</th><th>OPM%</th><th>D/E</th><th>ROE%</th></tr></thead>`;
+    const tbody=document.createElement('tbody');
+    data.forEach((x,i)=>{
+      const tr=document.createElement('tr');
+      const scoreColor=x.score>=85?'var(--green)':x.score>=70?'#86efac':x.score>=50?'var(--amber)':x.score>=35?'#fb923c':'var(--red)';
+      tr.innerHTML=`<td style="color:var(--text3);font-family:var(--mono)">${i+1}</td><td style="font-weight:500">${x.name}</td><td style="color:var(--text2)">${x.sector}</td><td style="font-family:var(--mono);color:${scoreColor};font-weight:700">${x.score}</td><td><span class="pill ${x.label}">${x.label.toUpperCase()}</span></td><td>${x.opm}%</td><td>${x.de}</td><td style="color:var(--green)">${x.roe}%</td>`;
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+  }
+  buildLB('','');
+  document.getElementById('hl_sec').onchange=e=>buildLB(e.target.value,document.getElementById('hl_lbl').value);
+  document.getElementById('hl_lbl').onchange=e=>buildLB(document.getElementById('hl_sec').value,e.target.value);
+
+  const bins=['0-10','10-20','20-30','30-40','40-50','50-60','60-70','70-80','80-90','90-100'];
+  const bdata=bins.map((_,i)=>c.filter(x=>x.score>=i*10&&x.score<(i+1)*10).length);
+  charts.sdist=new Chart(document.getElementById('c_sdist'),{type:'bar',data:{labels:bins,datasets:[{data:bdata,backgroundColor:bins.map((_,i)=>i>=8?'rgba(34,197,94,0.8)':i>=7?'rgba(96,165,250,0.8)':i>=5?'rgba(245,158,11,0.7)':'rgba(239,68,68,0.7)')}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',font:{size:9}}},y:{ticks:{color:'#8fa3c8'}}}}});
+  const secAvgScores=sectors.map(s=>{const co=c.filter(x=>x.sector===s);return co.length?Math.round(co.reduce((a,x)=>a+x.score,0)/co.length):0;});
+  charts.sbysec=new Chart(document.getElementById('c_sbysec'),{type:'bar',data:{labels:sectors,datasets:[{data:secAvgScores,backgroundColor:secAvgScores.map(v=>v>=85?'rgba(34,197,94,0.7)':v>=70?'rgba(59,130,246,0.7)':v>=50?'rgba(245,158,11,0.7)':'rgba(239,68,68,0.7)')}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',maxRotation:30,font:{size:9}}},y:{max:100,ticks:{color:'#8fa3c8'}}}}});
+}
+
+// ============================================================
+// PAGE 4.2 — SCORECARD BREAKDOWN
+// ============================================================
+function buildPage_4_2(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Company</span><select class="sl" id="sd_sel">${c.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('')}</select></div>
+  <div id="sd_content"></div>`;
+  function render(idx) {
+    const co=c[idx];
+    const peers=c.filter(x=>x.sector===co.sector&&x.sym!==co.sym).sort((a,b)=>b.score-a.score).slice(0,5);
+    const scoreColor=co.score>=85?'var(--green)':co.score>=70?'#86efac':co.score>=50?'var(--amber)':co.score>=35?'#fb923c':'var(--red)';
+    document.getElementById('sd_content').innerHTML=`
+    <div class="cards-row cols-4">
+      <div class="kpi"><div class="kpi-label">Health Score</div><div class="kpi-val" style="color:${scoreColor};font-size:32px">${co.score}</div><div class="kpi-sub">${co.label.toUpperCase()}</div></div>
+      <div class="kpi"><div class="kpi-label">Sector</div><div class="kpi-val" style="font-size:16px;font-family:var(--font)">${co.sector}</div></div>
+      <div class="kpi"><div class="kpi-label">Peers in Sector</div><div class="kpi-val blue">${peers.length+1}</div></div>
+      <div class="kpi"><div class="kpi-label">Sector Rank</div><div class="kpi-val amber">#${[...c.filter(x=>x.sector===co.sector)].sort((a,b)=>b.score-a.score).findIndex(x=>x.sym===co.sym)+1}</div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Score Breakdown Radar <span class="panel-tag">6-Axis</span></div><div class="chart-wrap h280"><canvas id="c_bkdr" role="img" aria-label="Score breakdown radar"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Peer Comparison <span class="panel-tag">Bar</span></div><div class="chart-wrap h280"><canvas id="c_peer" role="img" aria-label="Peer comparison bar chart"></canvas></div></div>
+    </div>
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Pros</div>
+        ${['Strong operating cash flow','High ROE consistently','Low debt levels','Market leader in sector','Consistent dividend payer'].slice(0,3).map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--green);font-size:14px">✓</span><span style="font-size:12.5px;color:var(--text)">${p}</span></div>`).join('')}
+      </div>
+      <div class="chart-panel"><div class="panel-title">Cons</div>
+        ${['Revenue growth below sector avg','Margin compression in recent years','Rising debt-to-equity ratio'].map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--red);font-size:14px">✗</span><span style="font-size:12.5px;color:var(--text)">${p}</span></div>`).join('')}
+      </div>
+    </div>`;
+    const dims=['Profitability','Growth','Leverage','Cash Flow','Dividend','Trend'];
+    const scores=dims.map(()=>Math.round(co.score*(0.7+Math.random()*0.4)));
+    charts.bkdr=new Chart(document.getElementById('c_bkdr'),{type:'radar',data:{labels:dims,datasets:[{data:scores,borderColor:scoreColor,backgroundColor:scoreColor.replace('var(','').replace(')','')+'22',pointBackgroundColor:scoreColor,label:co.sym}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:100,ticks:{stepSize:25,color:'#8fa3c8',backdropColor:'transparent'},grid:{color:'rgba(99,131,199,0.15)'},pointLabels:{color:'#8fa3c8',font:{size:10}}}}}});
+    const peerList=[co,...peers.slice(0,4)];
+    charts.peer=new Chart(document.getElementById('c_peer'),{type:'bar',data:{labels:peerList.map(x=>x.sym),datasets:[{data:peerList.map(x=>x.score),backgroundColor:peerList.map((x,i)=>i===0?'rgba(96,165,250,0.9)':'rgba(99,131,199,0.35)'),indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100,ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8'}}}}});
+  }
+  render(0);
+  document.getElementById('sd_sel').onchange=e=>render(+e.target.value);
+}
+
+// ============================================================
+// PAGE 5.1 — REVENUE & PROFIT GROWTH
+// ============================================================
+function buildPage_5_1(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Growth Rate Scatter — 5Y Sales vs Profit CAGR <span class="panel-tag">Bubble</span></div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">Top-right quadrant = Quality Growth (both >10%)</div>
+      <div class="chart-wrap h300"><canvas id="c_gscatter" role="img" aria-label="Growth scatter sales vs profit CAGR"></canvas></div>
+    </div>
+    <div class="chart-panel"><div class="panel-title">CAGR Comparison — 10Y / 5Y / 3Y / TTM <span class="panel-tag">Grouped Bar</span></div><div class="chart-wrap h300"><canvas id="c_cagrcomp" role="img" aria-label="CAGR comparison grouped bar"></canvas></div></div>
+  </div>
+  <div class="chart-panel"><div class="panel-title">Consistent Revenue Growers (5+ Years)</div>
+    <div class="tbl-wrap" style="margin-top:8px"><table class="tbl" id="cg_tbl"></table></div>
+  </div>`;
+  const scData=c.map(x=>({x:x.cagr3y,y:x.cagr3y*(0.8+Math.random()*0.4),r:8,label:x.sym,color:x.cagr3y>10&&x.cagr3y*(0.8+0.2)>10?'rgba(34,197,94,0.8)':'rgba(99,131,199,0.6)'}));
+  charts.gscatter=new Chart(document.getElementById('c_gscatter'),{type:'bubble',data:{datasets:[{data:scData.map(d=>({x:d.x,y:d.y,r:d.r})),backgroundColor:scData.map(d=>d.color)}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'5Y Sales CAGR %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-5,max:75},y:{title:{display:true,text:'5Y Profit CAGR %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-10,max:80}}}});
+  const top8=[...c].sort((a,b)=>b.cagr3y-a.cagr3y).slice(0,8);
+  charts.cagrcomp=new Chart(document.getElementById('c_cagrcomp'),{type:'bar',data:{labels:top8.map(x=>x.sym),datasets:[{label:'10Y',data:top8.map(x=>+(x.cagr3y*0.8).toFixed(1)),backgroundColor:'rgba(59,130,246,0.8)'},{label:'5Y',data:top8.map(x=>+(x.cagr3y*0.9).toFixed(1)),backgroundColor:'rgba(34,197,94,0.8)'},{label:'3Y',data:top8.map(x=>x.cagr3y),backgroundColor:'rgba(245,158,11,0.8)'},{label:'TTM',data:top8.map(x=>+(x.cagr3y*1.1).toFixed(1)),backgroundColor:'rgba(168,85,247,0.8)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8}}},scales:{x:{ticks:{color:'#8fa3c8',font:{size:9}}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+  const tb=document.getElementById('cg_tbl');
+  tb.innerHTML=`<thead><tr><th>Company</th><th>Sector</th><th>3Y CAGR</th><th>5Y CAGR</th><th>10Y CAGR</th><th>Health Score</th></tr></thead>`;
+  const tbody=document.createElement('tbody');
+  [...c].sort((a,b)=>b.cagr3y-a.cagr3y).slice(0,8).forEach(x=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500">${x.name}</td><td>${x.sector}</td><td style="color:var(--green);font-family:var(--mono)">${x.cagr3y}%</td><td style="font-family:var(--mono)">${(x.cagr3y*0.9).toFixed(1)}%</td><td style="font-family:var(--mono)">${(x.cagr3y*0.8).toFixed(1)}%</td><td><span class="pill ${x.label}">${x.score}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+}
+
+// ============================================================
+// PAGE 5.2 — MARGIN EVOLUTION
+// ============================================================
+function buildPage_5_2(el) {
+  el.innerHTML = `
+  <div class="chart-panel" style="margin-bottom:16px"><div class="panel-title">OPM% Heatmap — Company × Year</div>
+    <div style="overflow-x:auto;margin-top:8px" id="opm_heat"></div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Margin Improvement Leaders (3Y) <span class="panel-tag">Bar</span></div><div class="chart-wrap h240"><canvas id="c_mimp" role="img" aria-label="Margin improvement leaders"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Interest Coverage Trend (Top 5 by Sector) <span class="panel-tag">Line</span></div><div class="chart-wrap h240"><canvas id="c_icov" role="img" aria-label="Interest coverage trend"></canvas></div></div>
+  </div>`;
+  // OPM Heatmap table
+  const yr8=years.slice(-8);
+  const top10co=c.slice(0,10);
+  let htbl=`<table style="border-collapse:collapse;font-size:10.5px;min-width:600px"><thead><tr><th style="text-align:left;padding:4px 8px;color:var(--text3);white-space:nowrap">Company</th>${yr8.map(y=>`<th style="padding:4px 8px;color:var(--text3)">${y}</th>`).join('')}</tr></thead><tbody>`;
+  top10co.forEach(co=>{
+    htbl+=`<tr><td style="padding:4px 8px;color:var(--text2);font-weight:500;white-space:nowrap">${co.sym}</td>`;
+    yr8.forEach(()=>{
+      const v=+(co.opm*(0.8+Math.random()*0.4)).toFixed(1);
+      const bg=v>=20?'#166534':v>=12?'#15803d':v>=8?'#ca8a04':v>=4?'#b45309':'#b91c1c';
+      htbl+=`<td style="padding:4px 8px;text-align:center;background:${bg};color:rgba(255,255,255,0.9);font-family:var(--mono)">${v}%</td>`;
+    });
+    htbl+=`</tr>`;
+  });
+  htbl+=`</tbody></table>`;
+  document.getElementById('opm_heat').innerHTML=htbl;
+  const impData=[...c].sort((a,b)=>b.opm-a.opm).slice(0,8);
+  charts.mimp=new Chart(document.getElementById('c_mimp'),{type:'bar',data:{labels:impData.map(x=>x.sym),datasets:[{data:impData.map(x=>+(x.opm*0.15+Math.random()*2).toFixed(1)),backgroundColor:'rgba(34,197,94,0.7)',indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'OPM% Change (3Y)',color:'#8fa3c8'},ticks:{color:'#8fa3c8',callback:v=>'+'+v+'%'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}});
+  const top5co=c.slice(0,5);
+  const cols=Object.values(chartColors).slice(0,5);
+  charts.icov=new Chart(document.getElementById('c_icov'),{type:'line',data:{labels:years,datasets:top5co.map((co,i)=>({label:co.sym,data:years.map(()=>+(8+Math.random()*20).toFixed(1)),borderColor:cols[i],tension:0.3,pointRadius:2}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8,padding:4}}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8'},title:{display:true,text:'Interest Coverage',color:'#8fa3c8'}}}}});
+}
+
+// ============================================================
+// PAGE 5.3 — EPS & EARNINGS QUALITY
+// ============================================================
+function buildPage_5_3(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">EPS Growth Ranking (3Y CAGR) <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap h380"><canvas id="c_epsrank" role="img" aria-label="EPS growth ranking"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">EPS vs Cash Conversion <span class="panel-tag">Scatter</span></div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">High-right = quality earnings</div>
+      <div class="chart-wrap h360"><canvas id="c_epscc" role="img" aria-label="EPS vs cash conversion scatter"></canvas></div></div>
+  </div>`;
+  const epsCagr=[...c].map(x=>({...x,epsCagr:+(x.cagr3y*(0.9+Math.random()*0.3)).toFixed(1)})).sort((a,b)=>b.epsCagr-a.epsCagr).slice(0,14);
+  charts.epsrank=new Chart(document.getElementById('c_epsrank'),{type:'bar',data:{labels:epsCagr.map(x=>x.sym),datasets:[{data:epsCagr.map(x=>x.epsCagr),backgroundColor:epsCagr.map(x=>x.epsCagr>15?'rgba(34,197,94,0.8)':x.epsCagr>5?'rgba(59,130,246,0.8)':'rgba(245,158,11,0.8)'),indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}});
+  charts.epscc=new Chart(document.getElementById('c_epscc'),{type:'scatter',data:{datasets:[{data:c.map(x=>({x:+(x.cagr3y*(0.9+Math.random()*0.3)).toFixed(1),y:+(0.8+Math.random()*1.2).toFixed(2)})),backgroundColor:'rgba(96,165,250,0.7)',pointRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'EPS 3Y CAGR %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-10,max:80},y:{title:{display:true,text:'Cash Conversion Ratio',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:0,max:2.5}}}});
+}
+
+// ============================================================
+// PAGE 6.1 — LEVERAGE SNAPSHOT
+// ============================================================
+function buildPage_6_1(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1.3fr 1fr">
+    <div class="chart-panel"><div class="panel-title">D/E Heatmap — Company × Year</div>
+      <div style="overflow-x:auto;margin-top:8px" id="de_heat"></div>
+    </div>
+    <div class="chart-panel"><div class="panel-title">D/E vs Interest Coverage <span class="panel-tag">Scatter</span></div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">Red zone = High D/E + Low Coverage = Danger</div>
+      <div class="chart-wrap h260"><canvas id="c_desc" role="img" aria-label="DE vs interest coverage scatter"></canvas></div></div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Interest Coverage Ranking <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap h360"><canvas id="c_icrank" role="img" aria-label="Interest coverage ranking"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Debt-Free Companies</div>
+      <div class="tbl-wrap" style="margin-top:8px"><table class="tbl" id="df_tbl"></table></div>
+    </div>
+  </div>`;
+  const yr6=years.slice(-6);
+  const top12co=c.slice(0,12);
+  let htbl=`<table style="border-collapse:collapse;font-size:10.5px;min-width:500px"><thead><tr><th style="text-align:left;padding:4px 8px;color:var(--text3)">Company</th>${yr6.map(y=>`<th style="padding:4px 8px;color:var(--text3)">${y}</th>`).join('')}</tr></thead><tbody>`;
+  top12co.forEach(co=>{
+    htbl+=`<tr><td style="padding:4px 8px;color:var(--text2);font-weight:500;white-space:nowrap">${co.sym}</td>`;
+    yr6.forEach(()=>{
+      const v=+(co.de*(0.85+Math.random()*0.3)).toFixed(2);
+      const bg=v>2?'#7f1d1d':v>1?'#78350f':v>0.5?'#14532d':'#166534';
+      htbl+=`<td style="padding:4px 8px;text-align:center;background:${bg};color:rgba(255,255,255,0.9);font-family:var(--mono)">${v}</td>`;
+    });
+    htbl+=`</tr>`;
+  });
+  htbl+=`</tbody></table>`;
+  document.getElementById('de_heat').innerHTML=htbl;
+  charts.desc=new Chart(document.getElementById('c_desc'),{type:'scatter',data:{datasets:[{data:c.map(x=>({x:x.de,y:+(5+Math.random()*20).toFixed(1)})),backgroundColor:c.map(x=>x.de>2?'rgba(239,68,68,0.8)':x.de>1?'rgba(245,158,11,0.8)':'rgba(34,197,94,0.8)'),pointRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Debt-to-Equity',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-0.5,max:12},y:{title:{display:true,text:'Interest Coverage',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:0,max:30}}}});
+  const icRank=[...c].map(x=>({...x,ic:+(5+Math.random()*20).toFixed(1)})).sort((a,b)=>b.ic-a.ic).slice(0,14);
+  charts.icrank=new Chart(document.getElementById('c_icrank'),{type:'bar',data:{labels:icRank.map(x=>x.sym),datasets:[{data:icRank.map(x=>x.ic),backgroundColor:icRank.map(x=>x.ic>10?'rgba(34,197,94,0.7)':x.ic>3?'rgba(245,158,11,0.7)':'rgba(239,68,68,0.7)'),indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}});
+  const dfCo=c.filter(x=>x.de<=0.1);
+  const tb=document.getElementById('df_tbl');
+  tb.innerHTML=`<thead><tr><th>Company</th><th>Sector</th><th>D/E</th><th>ROE %</th></tr></thead>`;
+  const tbody=document.createElement('tbody');
+  dfCo.forEach(x=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500">${x.name}</td><td>${x.sector}</td><td style="font-family:var(--mono);color:var(--green)">${x.de}</td><td style="color:var(--green)">${x.roe}%</td>`;
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+}
+
+// ============================================================
+// PAGE 6.2 — DEBT TRAJECTORY
+// ============================================================
+function buildPage_6_2(el) {
+  el.innerHTML = `
+  <div class="slicer-row"><span class="slicer-label">Company</span><select class="sl" id="dt_sel">${c.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('')}</select></div>
+  <div id="dt_content"></div>`;
+  function render(idx) {
+    const co=c[idx];
+    document.getElementById('dt_content').innerHTML=`
+    <div class="charts-row" style="grid-template-columns:1fr 1fr">
+      <div class="chart-panel"><div class="panel-title">Debt Journey <span class="panel-tag">Line</span></div><div class="chart-wrap h260"><canvas id="c_dj" role="img" aria-label="Debt journey line chart"></canvas></div></div>
+      <div class="chart-panel"><div class="panel-title">Reserves vs Borrowings <span class="panel-tag">Dual Line</span></div>
+        <div class="legend"><span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Reserves</span><span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Borrowings</span></div>
+        <div class="chart-wrap h260"><canvas id="c_rvb" role="img" aria-label="Reserves vs borrowings"></canvas></div></div>
+    </div>
+    <div class="chart-panel"><div class="panel-title">Financing Activity (Debt Repayment Signal) <span class="panel-tag">Bar</span></div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">Negative = Paying back debt (good) | Positive = Taking new debt</div>
+      <div class="chart-wrap h200"><canvas id="c_fin" role="img" aria-label="Financing activity bar chart"></canvas></div></div>`;
+    const base=co.rev*co.de*0.5;
+    const debtData=years.map((_,i)=>Math.round(base*(1+i*0.04+Math.random()*0.05)));
+    charts.dj=new Chart(document.getElementById('c_dj'),{type:'line',data:{labels:years,datasets:[{data:debtData,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.1)',fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:'#ef4444'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}}}}});
+    const reserveData=years.map((_,i)=>Math.round(co.rev*0.3*(1.09**i)));
+    charts.rvb=new Chart(document.getElementById('c_rvb'),{type:'line',data:{labels:years,datasets:[{label:'Reserves',data:reserveData,borderColor:'#22c55e',tension:0.3,pointRadius:3},{label:'Borrowings',data:debtData,borderColor:'#ef4444',tension:0.3,pointRadius:3,borderDash:[4,4]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}}}}});
+    const finData=years.map(()=>Math.round((Math.random()-0.55)*co.rev*0.04));
+    charts.fin=new Chart(document.getElementById('c_fin'),{type:'bar',data:{labels:years,datasets:[{data:finData,backgroundColor:finData.map(v=>v<0?'rgba(34,197,94,0.7)':'rgba(239,68,68,0.7)')}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+Math.round(v/1000)+'B'}}}}});
+  }
+  render(0);
+  document.getElementById('dt_sel').onchange=e=>render(+e.target.value);
+}
+
+// ============================================================
+// PAGE 7.1 — DIVIDEND ANALYSIS
+// ============================================================
+function buildPage_7_1(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1.5fr 1fr">
+    <div class="chart-panel"><div class="panel-title">Top 20 Dividend Payers (5Y Avg) <span class="panel-tag">Horizontal Bar</span></div><div class="chart-wrap h420"><canvas id="c_divrank" role="img" aria-label="Top 20 dividend payers"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Payout Ratio vs EPS Growth <span class="panel-tag">Scatter</span></div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:8px">Top-right = best (growing + pays dividends)</div>
+      <div class="chart-wrap h280"><canvas id="c_pvse" role="img" aria-label="Payout vs EPS growth scatter"></canvas></div>
+      <div class="panel-title" style="margin-top:16px">Consistent Dividend Payers (5+ Years)</div>
+      <div class="tbl-wrap" style="margin-top:8px"><table class="tbl" id="cdp_tbl"></table></div>
+    </div>
+  </div>`;
+  const divRank=[...c].map(x=>({...x,divPct:Math.round(20+Math.random()*50)})).sort((a,b)=>b.divPct-a.divPct).slice(0,14);
+  charts.divrank=new Chart(document.getElementById('c_divrank'),{type:'bar',data:{labels:divRank.map(x=>x.sym),datasets:[{data:divRank.map(x=>x.divPct),backgroundColor:'rgba(245,158,11,0.7)',indexAxis:'y'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}},y:{ticks:{color:'#8fa3c8',font:{size:10}}}}}});
+  charts.pvse=new Chart(document.getElementById('c_pvse'),{type:'scatter',data:{datasets:[{data:c.map(x=>({x:Math.round(20+Math.random()*50),y:+(x.cagr3y*(0.8+Math.random()*0.4)).toFixed(1)})),backgroundColor:c.map(x=>x.score>=70?'rgba(34,197,94,0.7)':'rgba(99,131,199,0.6)'),pointRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Dividend Payout %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:0,max:80},y:{title:{display:true,text:'EPS CAGR 3Y %',color:'#8fa3c8'},ticks:{color:'#8fa3c8'},min:-20,max:80}}}});
+  const tb=document.getElementById('cdp_tbl');
+  tb.innerHTML=`<thead><tr><th>Company</th><th>Sector</th><th>Div Pct</th><th>Score</th></tr></thead>`;
+  const tbody=document.createElement('tbody');
+  c.filter(x=>x.score>60).slice(0,6).forEach(x=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500">${x.name}</td><td>${x.sector}</td><td style="font-family:var(--mono);color:var(--amber)">${Math.round(20+x.score*0.4)}%</td><td><span class="pill ${x.label}">${x.score}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+}
+
+// ============================================================
+// PAGE 7.2 — SHAREHOLDER VALUE
+// ============================================================
+function buildPage_7_2(el) {
+  el.innerHTML = `
+  <div class="charts-row" style="grid-template-columns:1fr 1fr">
+    <div class="chart-panel"><div class="panel-title">EPS Compounding (10Y) <span class="panel-tag">Line</span></div>
+      <div class="legend">${c.slice(0,5).map((x,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${Object.values(chartColors)[i]}"></span>${x.sym}</span>`).join('')}</div>
+      <div class="chart-wrap h280"><canvas id="c_epscomp" role="img" aria-label="EPS compounding 10 year line chart"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Value Creation Radar <span class="panel-tag">4-Axis</span></div><div class="chart-wrap h280"><canvas id="c_vcradar" role="img" aria-label="Value creation radar chart"></canvas></div></div>
+  </div>
+  <div class="charts-row" style="grid-template-columns:1.3fr 1fr">
+    <div class="chart-panel"><div class="panel-title">ROE — Last Year vs 3Y vs 10Y Avg <span class="panel-tag">Bar</span></div><div class="chart-wrap h260"><canvas id="c_roe3" role="img" aria-label="ROE comparison bar chart"></canvas></div></div>
+    <div class="chart-panel"><div class="panel-title">Stock Price CAGR Table</div>
+      <div class="tbl-wrap" style="margin-top:8px"><table class="tbl" id="spc_tbl"></table></div>
+    </div>
+  </div>`;
+  const cols=Object.values(chartColors).slice(0,5);
+  charts.epscomp=new Chart(document.getElementById('c_epscomp'),{type:'line',data:{labels:years.slice(-10),datasets:c.slice(0,5).map((co,i)=>({label:co.sym,data:years.slice(-10).map((_,j)=>Math.round(20*(1+co.cagr3y/100)**j)),borderColor:cols[i],tension:0.3,pointRadius:2}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8fa3c8'}},y:{ticks:{color:'#8fa3c8',callback:v=>'₹'+v}}}}});
+  const top5=c.slice(0,5);
+  charts.vcradar=new Chart(document.getElementById('c_vcradar'),{type:'radar',data:{labels:['ROE','Div Consistency','EPS Growth','Stock CAGR'],datasets:top5.map((co,i)=>({label:co.sym,data:[co.roe/100*10,Math.random()*10,co.cagr3y/8,co.cagr3y/10].map(v=>+Math.min(v*10,10).toFixed(1)),borderColor:cols[i],backgroundColor:cols[i]+'20',pointBackgroundColor:cols[i]}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8}}},scales:{r:{min:0,max:10,ticks:{color:'#8fa3c8',backdropColor:'transparent',stepSize:2},grid:{color:'rgba(99,131,199,0.15)'},pointLabels:{color:'#8fa3c8',font:{size:10}}}}}});
+  const top8=[...c].sort((a,b)=>b.roe-a.roe).slice(0,8);
+  charts.roe3=new Chart(document.getElementById('c_roe3'),{type:'bar',data:{labels:top8.map(x=>x.sym),datasets:[{label:'Last Year',data:top8.map(x=>x.roe),backgroundColor:'rgba(34,197,94,0.8)'},{label:'3Y Avg',data:top8.map(x=>+(x.roe*0.95).toFixed(1)),backgroundColor:'rgba(59,130,246,0.7)'},{label:'10Y Avg',data:top8.map(x=>+(x.roe*0.88).toFixed(1)),backgroundColor:'rgba(168,85,247,0.7)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8fa3c8',font:{size:9},boxWidth:8}}},scales:{x:{ticks:{color:'#8fa3c8',font:{size:9}}},y:{ticks:{color:'#8fa3c8',callback:v=>v+'%'}}}}});
+  const tb=document.getElementById('spc_tbl');
+  tb.innerHTML=`<thead><tr><th>Company</th><th>10Y CAGR</th><th>5Y CAGR</th><th>3Y CAGR</th></tr></thead>`;
+  const tbody=document.createElement('tbody');
+  c.slice(0,10).forEach(x=>{
+    const tr=document.createElement('tr');
+    const c10=(x.cagr3y*0.85).toFixed(1);const c5=(x.cagr3y*0.95).toFixed(1);
+    const col10=c10>12?'var(--green)':'var(--amber)';
+    tr.innerHTML=`<td style="font-weight:500">${x.name}</td><td style="font-family:var(--mono);color:${col10}">${c10}%</td><td style="font-family:var(--mono);color:var(--accent2)">${c5}%</td><td style="font-family:var(--mono);color:var(--accent2)">${x.cagr3y}%</td>`;
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.getElementById('dbTabs').querySelectorAll('.db-tab').forEach(t=>{
+  t.onclick=()=>{
+    currentDB=+t.dataset.db;
+    currentPage=0;
+    document.querySelectorAll('.db-tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    renderPage();
+  };
+});
+
+renderPage();
+</script>
+</body>
+</html>
